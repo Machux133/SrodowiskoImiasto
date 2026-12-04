@@ -36,6 +36,9 @@ public static class MauiProgram
 #endif
 
 		builder.Services.AddSingleton<ModalErrorHandler>();
+		builder.Services.AddSingleton<PowietrzeSerwis>();
+		builder.Services.AddSingleton<PowietrzeViewModel>();
+		builder.Services.AddTransient<MainPage>();
 
 		return builder.Build();
 	}
