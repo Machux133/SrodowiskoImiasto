@@ -6,7 +6,23 @@
     Title="Powietrze">
 
     <VerticalStackLayout Padding="20" Spacing="12">
-        <!-- A6: tutaj dane z API -->
-        <Label Text="Dane z API" />
+
+        <Label Text="{Binding Pm10, StringFormat='PM10: {0:0.#} µg/m³'}"
+               FontSize="20" />
+
+        <Label Text="{Binding Pm25, StringFormat='PM2.5: {0:0.#} µg/m³'}"
+               FontSize="20" />
+
+        <Label Text="{Binding Aqi, StringFormat='Indeks AQI: {0}'}"
+               FontSize="20" />
+
+        <Label Text="{Binding Uv, StringFormat='Indeks UV: {0:0.#}'}"
+               FontSize="20" />
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}" />
+
+        <Button Text="Odśwież"
+                Command="{Binding OdswiezCommand}" />
     </VerticalStackLayout>
 </ContentPage>
