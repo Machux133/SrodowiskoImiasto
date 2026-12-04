@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="ProjektHAckaton.Pages.CoToZnaczyPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Co to znaczy">
+
+    <VerticalStackLayout Padding="20" Spacing="12">
+        <!-- B3: próg, porównanie, rada, źródło progu -->
+        <Label Text="Co to znaczy" />
+    </VerticalStackLayout>
+</ContentPage>
