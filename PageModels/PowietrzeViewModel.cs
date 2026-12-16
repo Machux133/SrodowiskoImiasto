@@ -5,7 +5,7 @@ using Microsoft.Maui.Networking;
 using System.Net;
 
 
-namespace TwojaAplikacja.PageModels;
+namespace ProjektHAckaton.PageModels;
 
 public partial class PowietrzeViewModel : ObservableObject
 {
@@ -51,10 +51,10 @@ public partial class PowietrzeViewModel : ObservableObject
         {
             var dane = await _serwis.PobierzAsync();
 
-            Pm10 = dane?.Teraz.Pm10;
-            Pm25 = dane?.Teraz.Pm25;
-            Aqi = dane?.Teraz.Aqi;
-            Uv = dane?.Teraz.Uv;
+            Pm10 = dane?.Current?.Pm10;
+            Pm25 = dane?.Current?.Pm25;
+            Aqi = dane?.Current?.EuropeanAqi;
+            Uv = dane?.Current?.UvIndex;
         }
         catch (HttpRequestException ex) 
         {
