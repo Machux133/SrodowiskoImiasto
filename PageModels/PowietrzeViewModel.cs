@@ -33,8 +33,37 @@ public partial class PowietrzeViewModel : ObservableObject
     [ObservableProperty] private double? _uv;
 
     // P2/P3: informacja o źródle i aktualności danych
-    [ObservableProperty] private string _status = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaStatus))]
+    private string _status = "";
+
+    public bool MaStatus => Status != "";
     [ObservableProperty] private string _miejsce = "Kraków";
+
+    // kolory i poziom wg progów (z Progi) – dla kart na stronie głównej
+    [ObservableProperty] private Color _kolorPm10 = Colors.Gray;
+    [ObservableProperty] private Color _kolorPm25 = Colors.Gray;
+    [ObservableProperty] private Color _kolorAqi = Colors.Gray;
+    [ObservableProperty] private Color _kolorUv = Colors.Gray;
+    [ObservableProperty] private string _poziomAqi = "—";
+
+    partial void OnPm10Changed(double? value) => KolorPm10 = KolorPoziomu(Progi.OcenPm10(value));
+    partial void OnPm25Changed(double? value) => KolorPm25 = KolorPoziomu(Progi.OcenPm25(value));
+    partial void OnUvChanged(double? value) => KolorUv = KolorPoziomu(Progi.OcenUv(value));
+    partial void OnAqiChanged(int? value)
+    {
+        var ocena = Progi.OcenAqi(value);
+        KolorAqi = KolorPoziomu(ocena);
+        PoziomAqi = ocena?.Poziom ?? "—";
+    }
+
+    public static Color KolorPoziomu(Prog? prog) => prog?.Poziom switch
+    {
+        "Dobry" => Color.FromArgb("#2E9E5B"),
+        "Umiarkowany" => Color.FromArgb("#E0A100"),
+        null => Colors.Gray,
+        _ => Color.FromArgb("#D0393E"),
+    };
 
     // P5
     public ObservableCollection<GodzinaWiersz> Godziny { get; } = new();

@@ -50,12 +50,7 @@ public partial class CoToZnaczyViewModel : ObservableObject
             ? $"Poziom „{prog.Poziom}” do {g:0.#} {prog.Jednostka}"
             : $"Powyżej progu umiarkowanego ({prog.Jednostka})";
 
-        Color kolor = prog.Poziom switch
-        {
-            "Dobry" => Colors.ForestGreen,
-            "Umiarkowany" => Colors.Goldenrod,
-            _ => Colors.Firebrick,
-        };
+        Color kolor = PowietrzeViewModel.KolorPoziomu(prog);
 
         Oceny.Add(new OcenaWiersza(
             nazwa,
