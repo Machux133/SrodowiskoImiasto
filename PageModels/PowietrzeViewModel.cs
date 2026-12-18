@@ -199,7 +199,7 @@ public partial class PowietrzeViewModel : ObservableObject
         foreach (var p in punkty)
         {
             double v = p.Pm10 ?? 0;
-            double wysokosc = max > 0 ? Math.Max(4, v / max * 120) : 4;   // słupek ma min. 4, max 120
+            double wysokosc = max > 0 ? Math.Max(4, v / max * 110) : 4;   // słupek ma min. 4, max 110
             Godziny.Add(new GodzinaWiersz(
                 p.Czas.ToString("HH"),
                 p.Pm10 is null ? "–" : $"{v:0}",

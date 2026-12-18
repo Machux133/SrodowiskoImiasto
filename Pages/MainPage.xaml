@@ -76,17 +76,21 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="PM10 – najbliższe godziny (µg/m³)" FontAttributes="Bold" FontSize="16" />
                         <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                            <FlexLayout BindableLayout.ItemsSource="{Binding Godziny}" Direction="Row" AlignItems="End" HeightRequest="170">
+                            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Godziny}" Spacing="6" HeightRequest="175" Padding="2,6,2,0">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="vm:GodzinaWiersz">
-                                        <VerticalStackLayout FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="1,0" Spacing="3">
-                                            <Label Text="{Binding Pm10}" FontSize="11" HorizontalTextAlignment="Center" />
-                                            <BoxView HeightRequest="{Binding Wysokosc}" CornerRadius="4" Color="{Binding Kolor}" />
-                                            <Label Text="{Binding Godzina}" FontSize="10" Opacity="0.7" HorizontalTextAlignment="Center" />
-                                        </VerticalStackLayout>
+                                        <Grid RowDefinitions="18,*,18" WidthRequest="30">
+                                            <Label Text="{Binding Pm10}" FontSize="11" FontAttributes="Bold"
+                                                   HorizontalTextAlignment="Center" VerticalTextAlignment="End" LineBreakMode="NoWrap" />
+                                            <BoxView Grid.Row="1" HeightRequest="{Binding Wysokosc}" WidthRequest="22"
+                                                     HorizontalOptions="Center" VerticalOptions="End"
+                                                     CornerRadius="6,6,2,2" Color="{Binding Kolor}" />
+                                            <Label Grid.Row="2" Text="{Binding Godzina}" FontSize="11" Opacity="0.65"
+                                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                        </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
-                            </FlexLayout>
+                            </HorizontalStackLayout>
                         </ScrollView>
                     </VerticalStackLayout>
                 </Border>
