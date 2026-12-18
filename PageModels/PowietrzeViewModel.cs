@@ -1,32 +1,43 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Networking;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
-
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ProjektHAckaton.Models;
 
 namespace ProjektHAckaton.PageModels;
 
+public record GodzinaWiersz(string Godzina, string Pm10);
+
 public partial class PowietrzeViewModel : ObservableObject
 {
+    private const string KluczCache = "ostatnia_odpowiedz";
+    private const string KluczCacheCzas = "ostatnia_odpowiedz_czas";
+
     private readonly PowietrzeSerwis _serwis;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OdswiezCommand))]
     private bool _isBusy;
 
+    // P4: osobna flaga dla RefreshView – nie wiążemy jej z IsBusy, bo RefreshView
+    // sam ustawia IsRefreshing=true przy pociągnięciu (dwukierunkowo), a IsBusy
+    // służy też przyciskowi i kółku; wspólna flaga mieszałaby oba sposoby odświeżania.
     [ObservableProperty]
-    private double? _pm10;
+    private bool _isRefreshing;
 
-    [ObservableProperty]
-    private double? _pm25;
+    [ObservableProperty] private double? _pm10;
+    [ObservableProperty] private double? _pm25;
+    [ObservableProperty] private int? _aqi;
+    [ObservableProperty] private double? _uv;
 
-    [ObservableProperty]
-    private int? _aqi;
+    // P2/P3: informacja o źródle i aktualności danych
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty] private string _miejsce = "Kraków";
 
-    [ObservableProperty]
-    private double? _uv;
+    // P5
+    public ObservableCollection<GodzinaWiersz> Godziny { get; } = new();
 
     public PowietrzeViewModel(PowietrzeSerwis serwis)
     {
@@ -36,46 +47,146 @@ public partial class PowietrzeViewModel : ObservableObject
     private bool MoznaPobrac() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(MoznaPobrac))]
-    private async Task Odswiez()
+    private Task Odswiez() => PobierzAsync(pokazKolko: true);
+
+    [RelayCommand]
+    private async Task Pociagnij()
+    {
+        try
+        {
+            if (!IsBusy) await PobierzAsync(pokazKolko: false);
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+    }
+
+    private async Task PobierzAsync(bool pokazKolko)
     {
         if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
-            await Shell.Current.DisplayAlert(
-                "Brak internetu",
-                "Połącz się z siecią i spróbuj jeszcze raz.",
-                "OK");
+            if (!PokazZCache("Brak internetu"))
+                await Komunikat("Brak internetu", "Połącz się z siecią i spróbuj jeszcze raz.");
             return;
         }
 
-        IsBusy = true;
+        Status = "";
+        if (pokazKolko) IsBusy = true;
         try
         {
-            var dane = await _serwis.PobierzAsync();
+            var (lat, lon) = await PobierzLokalizacjeAsync();
+            var dane = await _serwis.PobierzAsync(lat, lon);
+            if (dane?.Teraz is null)
+            {
+                await Komunikat("Nie pobrano danych", "Serwer nie zwrócił pomiaru.");
+                return;
+            }
 
-            Pm10 = dane?.Teraz?.Pm10;
-            Pm25 = dane?.Teraz?.Pm25;
-            Aqi = dane?.Teraz?.Aqi;
-            Uv = dane?.Teraz?.Uv;
+            Zastosuj(dane);
+            Preferences.Default.Set(KluczCache, JsonSerializer.Serialize(dane));
+            Preferences.Default.Set(KluczCacheCzas, DateTime.Now.ToString("o"));
+            Status = (Status.Contains("pokazuję Kraków") ? Status + " " : "") + $"Aktualne dane z {DateTime.Now:HH:mm}.";
         }
-        catch (HttpRequestException ex) 
+        catch (HttpRequestException ex)
         {
             string tekst = ex.StatusCode == HttpStatusCode.NotFound
                 ? "Nie ma takich danych."
                 : "Nie udało się połączyć z serwerem.";
-            await Shell.Current.DisplayAlert("Nie pobrano danych", tekst, "OK");
+            if (!PokazZCache(tekst)) await Komunikat("Nie pobrano danych", tekst);
         }
-        catch (TaskCanceledException) 
+        catch (TaskCanceledException)
         {
-            await Shell.Current.DisplayAlert("Nie pobrano danych", "Serwer długo nie odpowiada.", "OK");
+            const string tekst = "Serwer długo nie odpowiada.";
+            if (!PokazZCache(tekst)) await Komunikat("Nie pobrano danych", tekst);
         }
         catch (JsonException)
         {
-            await Shell.Current.DisplayAlert("Nie pobrano danych", "Serwer zwrócił dane w nieoczekiwanym formacie.", "OK");
+            await Komunikat("Nie pobrano danych", "Serwer zwrócił dane w nieoczekiwanym formacie.");
         }
         finally
         {
-            IsBusy = false; 
+            if (pokazKolko) IsBusy = false;
         }
     }
-}
 
+    // P2: lokalizacja; gdy brak zgody/GPS → Kraków i informacja o tym
+    private async Task<(double, double)> PobierzLokalizacjeAsync()
+    {
+        string powod;
+        try
+        {
+            var zgoda = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            if (zgoda != PermissionStatus.Granted)
+                zgoda = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+
+            if (zgoda == PermissionStatus.Granted)
+            {
+                var lok = await Geolocation.Default.GetLocationAsync(
+                    new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(8)));
+                if (lok is not null)
+                {
+                    Miejsce = $"Twoja lokalizacja ({lok.Latitude:0.00}, {lok.Longitude:0.00})";
+                    return (lok.Latitude, lok.Longitude);
+                }
+                powod = "Nie udało się ustalić lokalizacji";
+            }
+            else powod = "Brak zgody na lokalizację";
+        }
+        catch (Exception)
+        {
+            powod = "Lokalizacja niedostępna";
+        }
+
+        Miejsce = "Kraków";
+        Status = $"{powod} – pokazuję Kraków.";
+        return (PowietrzeSerwis.KrakowLat, PowietrzeSerwis.KrakowLon);
+    }
+
+    private void Zastosuj(OdpowiedzPowietrze dane)
+    {
+        Pm10 = dane.Teraz?.Pm10;
+        Pm25 = dane.Teraz?.Pm25;
+        Aqi = dane.Teraz?.Aqi;
+        Uv = dane.Teraz?.Uv;
+
+        // P5: łączymy dwie równoległe listy (czasy, wartości) w jeden wiersz po indeksie
+        Godziny.Clear();
+        var h = dane.Godzinowo;
+        if (h?.Czasy is null || h.Pm10 is null) return;
+
+        var teraz = DateTime.Now.AddHours(-1);
+        for (int i = 0; i < Math.Min(h.Czasy.Count, h.Pm10.Count) && Godziny.Count < 12; i++)
+        {
+            if (!DateTime.TryParse(h.Czasy[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
+            if (t < teraz) continue;
+            Godziny.Add(new GodzinaWiersz(t.ToString("dd.MM HH:mm"),
+                h.Pm10[i] is { } v ? $"{v:0.#} µg/m³" : "brak"));
+        }
+    }
+
+    // P3: ostatni zapisany wynik z datą, gdy nie ma sieci/serwera
+    private bool PokazZCache(string powod)
+    {
+        try
+        {
+            string json = Preferences.Default.Get(KluczCache, "");
+            if (json == "") return false;
+            var dane = JsonSerializer.Deserialize<OdpowiedzPowietrze>(json);
+            if (dane?.Teraz is null) return false;
+
+            Zastosuj(dane);
+            var czas = DateTime.TryParse(Preferences.Default.Get(KluczCacheCzas, ""), null,
+                DateTimeStyles.RoundtripKind, out var c) ? c.ToString("dd.MM.yyyy HH:mm") : "nieznanej daty";
+            Status = $"{powod}. Dane NIEAKTUALNE – zapisane {czas}.";
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static Task Komunikat(string tytul, string tekst) =>
+        Shell.Current.DisplayAlert(tytul, tekst, "OK");
+}
