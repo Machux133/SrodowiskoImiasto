@@ -8,7 +8,7 @@ using ProjektHAckaton.Models;
 
 namespace ProjektHAckaton.PageModels;
 
-public record GodzinaWiersz(string Godzina, string Pm10);
+public record GodzinaWiersz(string Godzina, string Pm10, double Wysokosc, Color Kolor);
 
 public partial class PowietrzeViewModel : ObservableObject
 {
@@ -185,12 +185,26 @@ public partial class PowietrzeViewModel : ObservableObject
         if (h?.Czasy is null || h.Pm10 is null) return;
 
         var teraz = DateTime.Now.AddHours(-1);
-        for (int i = 0; i < Math.Min(h.Czasy.Count, h.Pm10.Count) && Godziny.Count < 12; i++)
+        var punkty = new List<(DateTime Czas, double? Pm10)>();
+        for (int i = 0; i < Math.Min(h.Czasy.Count, h.Pm10.Count) && punkty.Count < 12; i++)
         {
             if (!DateTime.TryParse(h.Czasy[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
             if (t < teraz) continue;
-            Godziny.Add(new GodzinaWiersz(t.ToString("dd.MM HH:mm"),
-                h.Pm10[i] is { } v ? $"{v:0.#} µg/m³" : "brak"));
+            punkty.Add((t, h.Pm10[i]));
+        }
+
+        if (punkty.Count == 0) return;
+        double max = punkty.Max(p => p.Pm10 ?? 0);
+
+        foreach (var p in punkty)
+        {
+            double v = p.Pm10 ?? 0;
+            double wysokosc = max > 0 ? Math.Max(4, v / max * 120) : 4;   // słupek ma min. 4, max 120
+            Godziny.Add(new GodzinaWiersz(
+                p.Czas.ToString("HH"),
+                p.Pm10 is null ? "–" : $"{v:0}",
+                wysokosc,
+                KolorPoziomu(Progi.OcenPm10(p.Pm10))));
         }
     }
 
