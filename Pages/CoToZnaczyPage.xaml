@@ -3,10 +3,35 @@
     x:Class="ProjektHAckaton.Pages.CoToZnaczyPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:ProjektHAckaton.PageModels"
+    x:DataType="vm:CoToZnaczyViewModel"
     Title="Co to znaczy">
 
-    <VerticalStackLayout Padding="20" Spacing="12">
-        <!-- B3: próg, porównanie, rada, źródło progu -->
-        <Label Text="Co to znaczy" />
-    </VerticalStackLayout>
+    <Grid>
+        <Label IsVisible="{Binding BrakDanych}"
+               Text="Brak danych. Wróć na stronę „Powietrze” i pobierz pomiar (wymaga internetu)."
+               HorizontalTextAlignment="Center"
+               VerticalOptions="Center"
+               Margin="30" />
+
+        <ScrollView IsVisible="{Binding MaDane}">
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Oceny}"
+                                 Padding="20" Spacing="14">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OcenaWiersza">
+                        <Border Padding="14" StrokeThickness="2" Stroke="{Binding Kolor}">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Nazwa}" FontAttributes="Bold" FontSize="18" />
+                                <Label Text="{Binding Wartosc}" FontSize="16" />
+                                <Label Text="{Binding Poziom}" TextColor="{Binding Kolor}" FontAttributes="Bold" />
+                                <Label Text="{Binding Prog}" FontSize="13" />
+                                <Label Text="{Binding Rada}" />
+                                <Label Text="{Binding Zrodlo}" FontSize="12" FontAttributes="Italic" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
 </ContentPage>

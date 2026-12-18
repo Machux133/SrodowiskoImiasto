@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Networking;
 using System.Net;
+using System.Text.Json;
 
 
 namespace ProjektHAckaton.PageModels;
@@ -51,10 +52,10 @@ public partial class PowietrzeViewModel : ObservableObject
         {
             var dane = await _serwis.PobierzAsync();
 
-            Pm10 = dane?.Current?.Pm10;
-            Pm25 = dane?.Current?.Pm25;
-            Aqi = dane?.Current?.EuropeanAqi;
-            Uv = dane?.Current?.UvIndex;
+            Pm10 = dane?.Teraz?.Pm10;
+            Pm25 = dane?.Teraz?.Pm25;
+            Aqi = dane?.Teraz?.Aqi;
+            Uv = dane?.Teraz?.Uv;
         }
         catch (HttpRequestException ex) 
         {
@@ -66,6 +67,10 @@ public partial class PowietrzeViewModel : ObservableObject
         catch (TaskCanceledException) 
         {
             await Shell.Current.DisplayAlert("Nie pobrano danych", "Serwer długo nie odpowiada.", "OK");
+        }
+        catch (JsonException)
+        {
+            await Shell.Current.DisplayAlert("Nie pobrano danych", "Serwer zwrócił dane w nieoczekiwanym formacie.", "OK");
         }
         finally
         {

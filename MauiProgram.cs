@@ -39,6 +39,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<PowietrzeSerwis>();
 		builder.Services.AddSingleton<PowietrzeViewModel>();
 		builder.Services.AddTransient<MainPage>();
+		builder.Services.AddSingleton<CoToZnaczyViewModel>();
+		builder.Services.AddTransient<CoToZnaczyPage>();
 
 		return builder.Build();
 	}

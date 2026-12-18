@@ -1,19 +1,15 @@
-﻿
 using System.Text.Json.Serialization;
 
 namespace ProjektHAckaton.Models;
 
-public class OdpowiedzPowietrze
-{
-    [JsonPropertyName("latitude")]
-    public double Latitude { get; set; }
+// odpowiedź: {"current": {"time": "2026-12-04T11:00", "pm10": 37.3, "european_aqi": 48, ...}, ...}
+public record OdpowiedzPowietrze(
+    [property: JsonPropertyName("current")] PowietrzeTeraz Teraz);
 
-    [JsonPropertyName("longitude")]
-    public double Longitude { get; set; }
-
-    [JsonPropertyName("current")]
-    public PowietrzeTeraz? Current { get; set; }
-
-    [JsonPropertyName("current_units")]
-    public Dictionary<string, string>? CurrentUnits { get; set; }
-}
+public record PowietrzeTeraz(
+    [property: JsonPropertyName("time")] string? Czas,
+    [property: JsonPropertyName("pm10")] double? Pm10,
+    [property: JsonPropertyName("pm2_5")] double? Pm25,
+    [property: JsonPropertyName("european_aqi")] int? Aqi,
+    [property: JsonPropertyName("uv_index")] double? Uv
+);
